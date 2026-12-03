@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cross Me — Bridge Crossing Challenge (Queue + Stack DSA)</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- HOME SCREEN -->
+  <section id="home-screen" class="screen active">
+    <div class="home-card">
+      <div class="badge-row">
+        <span class="pill pill-accent">DSA Game Challenge #5</span>
+        <span class="pill pill-info">Queue (FIFO) + Stack (LIFO)</span>
+      </div>
+      <h1 class="game-title">CROSS ME</h1>
+      <p class="game-subtitle">Bridge Crossing Challenge</p>
+      <p class="story-text">
+        Seven travelers are waiting on the <strong>Left Bank</strong> of an aging suspension bridge.
+        Everyone must reach the <strong>Right Bank</strong> before the bridge collapses!
+      </p>
+
+      <div class="rules-grid">
+        <div class="rule-box">
+          <h3>Queue (FIFO)</h3>
+          <p>Travelers join at the <strong>REAR</strong> and cross from the <strong>FRONT</strong>.</p>
+        </div>
+        <div class="rule-box">
+          <h3>Bridge Health (100%)</h3>
+          <p>Normal traveler: <strong>-5%</strong> life. Heavy traveler: <strong>-50%</strong> life. At 0%, bridge breaks!</p>
+        </div>
+        <div class="rule-box">
+          <h3>Stack (LIFO)</h3>
+          <p><strong>DEQUEUE</strong> the heavy person &amp; <strong>PUSH</strong> to Stack so others cross first, then <strong>POP</strong> &amp; <strong>ENQUEUE</strong>!</p>
+        </div>
+        <div class="rule-box">
+          <h3>Score &amp; Bonus</h3>
+          <p>Earn points per crossing plus a <strong>Stack Efficiency Bonus</strong> &amp; remaining health bonus.</p>
+        </div>
+      </div>
+
+      <div class="home-config">
+        <label for="heavy-select">Initial Heavy Traveler (50% weight):</label>
+        <select id="heavy-select">
+          <option value="0">P1 (Front of Queue)</option>
+          <option value="1">P2</option>
+          <option value="2" selected>P3 (Default Challenge)</option>
+          <option value="3">P4</option>
+          <option value="4">P5</option>
+          <option value="5">P6</option>
+          <option value="6">P7 (Rear of Queue)</option>
+        </select>
+      </div>
+
+      <div class="home-actions">
+        <button id="start-game-btn" class="btn btn-primary btn-lg">Start Crossing</button>
+        <button id="home-crud-btn" class="btn btn-secondary btn-lg">Customize Roster (CRUD)</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- GAME SCREEN -->
+  <section id="game-screen" class="screen">
+    <header class="top-bar">
+      <div class="brand-group">
+        <button id="back-home-btn" class="btn btn-ghost" title="Return to Home Screen">Home</button>
+        <div>
+          <h2>CROSS ME</h2>
+          <span class="sub-caption">Array-Backed Queue (FIFO) + Stack (LIFO)</span>
+        </div>
+      </div>
+
+      <div class="health-hud">
+        <div class="health-header">
+          <span>BRIDGE HEALTH</span>
+          <strong id="health-value">100%</strong>
+        </div>
+        <div class="health-track">
+          <div id="health-fill" class="health-fill" style="width: 100%"></div>
+        </div>
+      </div>
+
+      <div class="stats-hud">
+        <div class="stat-box">
+          <span class="stat-label">SCORE</span>
+          <strong id="score-value">0</strong>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">MOVES</span>
+          <strong id="moves-value">0</strong>
+        </div>
+        <button id="toggle-crud-btn" class="btn btn-secondary">CRUD Manager</button>
+        <button id="reset-game-btn" class="btn btn-ghost">Reset</button>
+      </div>
+    </header>
+
+    <main class="game-layout">
+      <!-- BRIDGE ARENA -->
+      <section class="arena-card">
+        <div class="bank left-bank">
+          <div class="bank-title">LEFT BANK <span id="waiting-count" class="count-chip">7</span></div>
+          <div id="left-bank-crowd" class="bank-crowd"></div>
+        </div>
+
+        <div id="bridge-span" class="bridge-span">
+          <div class="bridge-deck">
+            <div class="bridge-ropes"></div>
+            <div class="bridge-planks"></div>
+            <div id="bridge-damage-tag" class="bridge-damage-tag"></div>
+            <div id="walker" class="walker hidden">
+              <div class="walker-avatar">P1</div>
+              <div class="walker-badge">5%</div>
+            </div>
+          </div>
+          <div class="river">
+            <span></span><span></span><span></span>
+          </div>
+        </div>
+
+        <div class="bank right-bank">
+          <div class="bank-title">RIGHT BANK <span id="crossed-count" class="count-chip success">0</span></div>
+          <div id="right-bank-crowd" class="bank-crowd"></div>
+        </div>
+      </section>
+
+      <!-- DATA STRUCTURES + CONTROLS -->
+      <section class="dsa-workspace">
+        <!-- STACK (LIFO) -->
+        <div class="panel stack-panel">
+          <div class="panel-header">
+            <div>
+              <h3>STACK (LIFO)</h3>
+              <span class="meta-text" id="stack-meta">top = -1 | size = 0/16</span>
+            </div>
+            <span class="tag tag-amber">Heavy Waits Here</span>
+          </div>
+          <div id="stack-container" class="stack-container">
+            <div class="empty-placeholder">EMPTY<br /><small>heavy waits here</small></div>
+          </div>
+        </div>
+
+        <!-- QUEUE (FIFO) & ACTION BUTTONS -->
+        <div class="panel queue-panel">
+          <div class="panel-header">
+            <div>
+              <h3>QUEUE (FIFO)</h3>
+              <span class="meta-text" id="queue-meta">front = 0 | rear = 6 | size = 7/16</span>
+            </div>
+            <span class="tag tag-cyan">Front Crosses First</span>
+          </div>
+
+          <div id="queue-container" class="queue-container"></div>
+
+          <div class="action-bar">
+            <button id="btn-cross" class="action-btn btn-cross">
+              <span class="btn-main">CROSS</span>
+              <span class="btn-sub">Cross Bridge (DEQUEUE)</span>
+            </button>
+            <button id="btn-push" class="action-btn btn-push">
+              <span class="btn-main">PUSH</span>
+              <span class="btn-sub">Push to Stack</span>
+            </button>
+            <button id="btn-pop" class="action-btn btn-pop">
+              <span class="btn-main">POP</span>
+              <span class="btn-sub">Pop from Stack</span>
+            </button>
+            <button id="btn-rear" class="action-btn btn-rear">
+              <span class="btn-main">REAR</span>
+              <span class="btn-sub">Move to Rear</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- LIVE OPERATION LOG -->
+        <div class="panel log-panel">
+          <div class="panel-header">
+            <h3>LIVE OPERATION LOG</h3>
+            <span class="meta-text">Every Queue/Stack step</span>
+          </div>
+          <div id="operation-log" class="operation-log"></div>
+        </div>
+      </section>
+    </main>
+  </section>
+
+  <!-- CRUD MODAL / DRAWER -->
+  <div id="crud-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="crud-title">
+    <div class="modal-card crud-card">
+      <div class="modal-header">
+        <div>
+          <h3 id="crud-title">Traveler Roster &amp; DSA CRUD Manager</h3>
+          <p class="meta-text">Create, Read, Update, or Delete travelers in the Queue &amp; Stack</p>
+        </div>
+        <button id="close-crud-btn" class="btn btn-ghost">Close</button>
+      </div>
+
+      <div class="crud-grid">
+        <form id="crud-create-form" class="crud-box">
+          <h4>CREATE (Enqueue Traveler)</h4>
+          <div class="form-row">
+            <input id="create-id" type="text" placeholder="ID (e.g. P8, auto if blank)" maxlength="10" />
+            <input id="create-name" type="text" placeholder="Name (optional)" maxlength="24" />
+          </div>
+          <div class="form-row">
+            <select id="create-weight">
+              <option value="normal">Normal (-5% bridge health)</option>
+              <option value="heavy">Heavy (-50% bridge health)</option>
+            </select>
+            <button type="submit" class="btn btn-primary">Enqueue Person</button>
+          </div>
+        </form>
+
+        <div class="crud-box">
+          <h4>READ (Inspect Internal Arrays)</h4>
+          <div class="array-dump">
+            <div><strong>Queue Array:</strong> <code id="raw-queue-array">[]</code></div>
+            <div><strong>Stack Array:</strong> <code id="raw-stack-array">[]</code></div>
+          </div>
+          <div class="form-row" style="margin-top: 8px;">
+            <input id="read-id" type="text" placeholder="Find by ID (e.g. P3)" />
+            <button id="read-search-btn" type="button" class="btn btn-secondary">Lookup</button>
+          </div>
+          <div id="read-result" class="read-result"></div>
+        </div>
+      </div>
+
+      <div class="crud-table-wrap">
+        <h4>UPDATE &amp; DELETE (Waiting Travelers in Queue / Stack)</h4>
+        <table class="crud-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Location</th>
+              <th>Name</th>
+              <th>Weight</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="crud-table-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- WIN / GAME OVER RESULT MODAL -->
+  <div id="result-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card result-card">
+      <div id="result-badge" class="result-badge">VICTORY</div>
+      <h2 id="result-title">All Travelers Crossed!</h2>
+      <p id="result-message" class="story-text"></p>
+
+      <div class="result-stats">
+        <div class="result-stat">
+          <span>Final Score</span>
+          <strong id="final-score">0</strong>
+        </div>
+        <div class="result-stat">
+          <span>Bonus Points</span>
+          <strong id="final-bonus">0</strong>
+        </div>
+        <div class="result-stat">
+          <span>Bridge Health</span>
+          <strong id="final-health">0%</strong>
+        </div>
+        <div class="result-stat">
+          <span>Total Moves</span>
+          <strong id="final-moves">0</strong>
+        </div>
+      </div>
+
+      <div class="home-actions">
+        <button id="play-again-btn" class="btn btn-primary btn-lg">Play Again</button>
+        <button id="result-home-btn" class="btn btn-secondary btn-lg">Home Screen</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="dsa.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
